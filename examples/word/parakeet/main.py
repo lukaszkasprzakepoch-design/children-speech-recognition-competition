@@ -40,6 +40,7 @@ def main():
     # Load manifest and process data
     data_dir = Path("data")
     manifest_path = data_dir / "utterance_metadata.jsonl"
+    gorund_truth_labels_to_predict_path = Path("submission") / "groundtruth_labels.jsonl"
 
     with manifest_path.open("r") as fr:
         items = [json.loads(line) for line in fr]
@@ -47,7 +48,12 @@ def main():
     # Sort ASCENDING - shortest files first to avoid OOM
     items = [item for item in items if item["audio_duration_sec"] < 30.0]
     items.sort(key=lambda x: x["audio_duration_sec"], reverse=True)
-    items = items[:1000]  # Process only first 1000 for faster testing - REMOVE THIS LINE FOR FULL DATASET
+    items = items[:10000]  # Process only first 1000 for faster testing - REMOVE THIS LINE FOR FULL DATASET
+    
+    with gorund_truth_labels_to_predict_path.open("w") as fw:
+        for item in items:
+            fw.write(json.dumps(item) + "\n")
+
     durations = [item["audio_duration_sec"] for item in items]
     logger.info(f"Duration stats: min={min(durations):.1f}s max={max(durations):.1f}s mean={sum(durations)/len(durations):.1f}s")
     logger.info(f"Processing {len(items)} utterances from {manifest_path}")
@@ -82,9 +88,8 @@ def main():
     # Write submission file
     submission_format_path = data_dir / "submission_format.jsonl"
     submission_path = Path("submission") / "submission.jsonl"
-    groundtruth_labels_path = data_dir / "groundtruth_labels.jsonl"
     logger.info(f"Writing submission file to {submission_path}")
-    with submission_format_path.open("r") as fr, submission_path.open("w") as fw, groundtruth_labels_path.open("r") as gt_fr:
+    with submission_format_path.open("r") as fr, submission_path.open("w") as fw:
         for line in fr:
             item = json.loads(line)
             utterance_id = item.get("utterance_id")
