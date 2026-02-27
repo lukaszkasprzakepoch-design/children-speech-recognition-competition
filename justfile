@@ -22,6 +22,11 @@ MOUNT_SUBMISSION := f"--mount type=bind,source={{WORKING_DIR}}/submission/,targe
 ENV_VARS := f"-e KIDSASR_TRACK={{track}}"
 NETWORK_ARGS := if block_internet == "true" { "--network none" } else { "" }
 
+# --- NEW ARGUMENTS FOR GPU AND PERMISSIONS ---
+GPU_ARGS := "--gpus all"
+USER_ARGS := "--user root"
+# ---------------------------------------------
+
 # Print this help documentation
 help:
     @echo "Children's Speech Recognition Challenge Justfile Documentation"
@@ -45,6 +50,8 @@ debug:
     @echo "MOUNT_DATA={{MOUNT_DATA}}"
     @echo "MOUNT_SUBMISSION={{MOUNT_SUBMISSION}}"
     @echo "NETWORK_ARGS={{NETWORK_ARGS}}"
+    @echo "GPU_ARGS={{GPU_ARGS}}"
+    @echo "USER_ARGS={{USER_ARGS}}"
 
 _validate_track:
     @if [ "{{track}}" != "word" ] && [ "{{track}}" != "phonetic" ]; then \
@@ -96,6 +103,8 @@ check-submission:
 run: _validate_track
     docker run \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{MOUNT_DATA}} \
         {{MOUNT_SUBMISSION}} \
         {{NETWORK_ARGS}} \
@@ -107,11 +116,13 @@ run: _validate_track
 interact: _validate_track
     docker run -it \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{MOUNT_DATA}} \
         {{MOUNT_SUBMISSION}} \
         {{NETWORK_ARGS}} \
         {{ENV_VARS}} \
-        "{{LOCAL_RUNTIME_IMAGE_REF}}" \
+        "{{RUNTIME_IMAGE_REF}}" \
         bash
 
 
@@ -137,6 +148,8 @@ build *ARGS:
 dev-run: _validate_track
     docker run \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{MOUNT_DATA}} \
         {{MOUNT_SUBMISSION}} \
         {{NETWORK_ARGS}} \
@@ -148,6 +161,8 @@ dev-run: _validate_track
 dev-interact: _validate_track
     docker run -it \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{MOUNT_DATA}} \
         {{MOUNT_SUBMISSION}} \
         {{NETWORK_ARGS}} \
@@ -156,11 +171,12 @@ dev-interact: _validate_track
         bash
 
 # Run submission with data archive unpacking using local dev runtime image
-# Used to simulate the behavior in the real runtime environment
 [group('development')]
 _dev-run-unpack-data: _validate_track
     docker run \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         --mount type=bind,source={{WORKING_DIR}}/data-archive/{{track}},target=/code_execution/data-archive,readonly \
         {{MOUNT_SUBMISSION}} \
         {{NETWORK_ARGS}} \
@@ -181,6 +197,8 @@ test-build:
 test-run:
     docker run \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{NETWORK_ARGS}} \
         "{{LOCAL_TEST_IMAGE_REF}}"
 
@@ -189,6 +207,8 @@ test-run:
 test-interact:
     docker run -it \
         --rm \
+        {{GPU_ARGS}} \
+        {{USER_ARGS}} \
         {{NETWORK_ARGS}} \
         "{{LOCAL_TEST_IMAGE_REF}}" \
         bash

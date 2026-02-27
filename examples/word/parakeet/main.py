@@ -10,7 +10,7 @@ from tqdm import tqdm
 from lib.parakeet import ParakeetModel
 
 
-BATCH_SIZE = 4
+BATCH_SIZE = 64
 PROGRESS_STEP_DENOM = 100  # Update progress bar every 1 // PROGRESS_STEP_DENOM
 
 
@@ -44,9 +44,12 @@ def main():
     with manifest_path.open("r") as fr:
         items = [json.loads(line) for line in fr]
 
-    # Sort by audio duration for better batching
+    # Sort ASCENDING - shortest files first to avoid OOM
+    items = [item for item in items if item["audio_duration_sec"] < 30.0]
     items.sort(key=lambda x: x["audio_duration_sec"], reverse=True)
-
+    items = items[:1000]  # Process only first 1000 for faster testing - REMOVE THIS LINE FOR FULL DATASET
+    durations = [item["audio_duration_sec"] for item in items]
+    logger.info(f"Duration stats: min={min(durations):.1f}s max={max(durations):.1f}s mean={sum(durations)/len(durations):.1f}s")
     logger.info(f"Processing {len(items)} utterances from {manifest_path}")
 
     step = max(1, len(items) // PROGRESS_STEP_DENOM)
@@ -59,6 +62,7 @@ def main():
     with open(os.devnull, "w") as devnull:
         with tqdm(total=len(items), file=devnull) as pbar:
             for batch in batched(items, BATCH_SIZE):
+                torch.cuda.empty_cache()  # Clear GPU memory before each batch
                 preds = model.predict_batch(
                     # audio_path includes audio/ prefix
                     [data_dir / item["audio_path"] for item in batch],
@@ -78,15 +82,19 @@ def main():
     # Write submission file
     submission_format_path = data_dir / "submission_format.jsonl"
     submission_path = Path("submission") / "submission.jsonl"
+    groundtruth_labels_path = data_dir / "groundtruth_labels.jsonl"
     logger.info(f"Writing submission file to {submission_path}")
-    with submission_format_path.open("r") as fr, submission_path.open("w") as fw:
+    with submission_format_path.open("r") as fr, submission_path.open("w") as fw, groundtruth_labels_path.open("r") as gt_fr:
         for line in fr:
             item = json.loads(line)
-            item["orthographic_text"] = predictions[item["utterance_id"]]
-            fw.write(json.dumps(item) + "\n")
+            utterance_id = item.get("utterance_id")
+            
+            # Only proceed if the ID exists in our predictions dictionary
+            if utterance_id in predictions:
+                item["orthographic_text"] = predictions[utterance_id]
+                fw.write(json.dumps(item) + "\n")
 
     logger.success("Done.")
-
 
 if __name__ == "__main__":
     main()

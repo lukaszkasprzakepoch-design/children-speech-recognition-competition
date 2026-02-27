@@ -23,8 +23,8 @@ RUN apt-get update --fix-missing \
 
 # Create runtime user
 ENV RUNTIME_USER=runtimeuser
-ENV RUNTIME_UID=1000
-ENV RUNTIME_GID=1000
+ENV RUNTIME_UID=984
+ENV RUNTIME_GID=984
 
 RUN echo "Creating ${RUNTIME_USER} user..." \
     && groupadd --gid ${RUNTIME_GID} ${RUNTIME_USER} \
@@ -55,7 +55,7 @@ ENV UV_NO_DEV=1 \
 # Use cache mount to speed up rebuilds
 ENV UV_CACHE_DIR=/home/runtimeuser/.cache/uv
 ENV UV_PYTHON_CACHE_DIR=/home/runtimeuser/.cache/uv/python
-RUN --mount=type=cache,id=uv-cache,target=/home/runtimeuser/.cache/uv,uid=1000,gid=1000 \
+RUN --mount=type=cache,id=uv-cache,target=/home/runtimeuser/.cache/uv,uid=984,gid=984 \
     uv sync
 
 # Copy entrypoint and tests

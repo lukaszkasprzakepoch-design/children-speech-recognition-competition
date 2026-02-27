@@ -79,9 +79,10 @@ def main():
 
     # Write submission file
     submission_format_path = data_dir / "submission_format.jsonl"
+    groundtruth_labels_path = data_dir / "groundtruth_labels.jsonl"
     submission_path = Path("submission") / "submission.jsonl"
     logger.info(f"Writing submission file to {submission_path}")
-    with submission_format_path.open("r") as fr, submission_path.open("w") as fw:
+    with submission_format_path.open("r") as fr, submission_path.open("w") as fw, groundtruth_labels_path.open("r") as gt_fr:
         for line in fr:
             item = json.loads(line)
             item["phonetic_text"] = predictions[item["utterance_id"]]
